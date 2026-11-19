@@ -2,9 +2,9 @@
 import { useTranslations } from "@/components/i18n";
 
 import { useEffect, useRef } from "react";
-import Image from "next/image";
+import { HubCityMotion } from "@/components/hubcity-motion";
 
-const SESSION_KEY = "conex:introduction-seen:v3";
+const SESSION_KEY = "conex:introduction-seen:v4";
 const REPLAY_EVENT = "conex:replay-introduction";
 
 export function SplashScreen() {
@@ -83,36 +83,14 @@ export function SplashScreen() {
   return (
     <dialog
       ref={dialogRef}
-      className="cnx-splash"
+      className="cnx-splash cnx-motion-splash"
       aria-label={t("Présentation de HubCity")}
       onCancel={(event) => {
         event.preventDefault();
         dismissRef.current();
       }}
     >
-      <div className="splash-orbit splash-orbit-one" aria-hidden="true" />
-      <div className="splash-orbit splash-orbit-two" aria-hidden="true" />
-      <div className="splash-content">
-        <div className="splash-center">
-          <div className="splash-hubcity">
-            <div className="splash-hubcity-signature">
-              <p className="splash-hubcity-attribution" lang="en">
-                by
-              </p>
-              <div className="splash-hubcity-mark">
-                <Image
-                  src="/assets/conex/hubcity-wordmark.png"
-                  alt="HubCity"
-                  width={752}
-                  height={271}
-                  preload
-                  unoptimized
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <HubCityMotion />
     </dialog>
   );
 }

@@ -100,11 +100,9 @@ Le footer occupe une hauteur de section et toute la largeur de la page. La photo
 
 ## Introduction HubCity
 
-Le grand mot CNX et sa baseline sont retirés du splash. La mention « A solution by » est conservée au-dessus du logo HubCity, dans le même bloc animé. Le fichier `hubcity-wordmark.png` est affiché au centre dans ses couleurs et proportions d’origine. L’animation agit uniquement sur l’opacité et le déplacement vertical du bloc entier. Le fond vert forêt et les cercles discrets restent en place.
+Motion adapté du fichier HTML fourni le 19 novembre 2026 : lettres de « hubCity » arrivant en 3D, profondeur par couches CSS, particules dorées, anneaux, légère orientation au pointeur et balayage lumineux. La signature « by HubCity » et la mention « woelabs » du logo sont présentées, sans légende de démonstration, statut technique, texte promotionnel ni barre de commandes. La signature woelabs reprend le rouge bordé de doré du modèle et arrive en 3D sous le mot HubCity. Le bloc complet by + HubCity est centré dans l’écran. Le placement de woelabs sous City est calé sur l’image du logo d’origine, avec une taille proportionnelle au mot principal sur ordinateur et mobile.
 
-La durée, le bouton Passer, la touche Échap, le verrouillage du défilement, la commande Revoir l’introduction et la prise en compte du mouvement réduit sont conservés. La clé de session passe en v2 pour présenter cette nouvelle introduction une fois aux visiteurs de la session en cours.
-
-L’animation HubCity est renforcée : attribution d’abord, révélation latérale et rebond léger du logo entier avec mise à l’échelle uniforme, halo discret et expansion des cercles, puis trait doré. Le fichier du logo reste inchangé ; le mode mouvement réduit supprime ces effets. La clé de session passe en v3.
+Le composant est local et ne dépend pas du CDN Three.js du prototype. La durée de lecture reste de 4,9 secondes, avec fermeture douce, touche Échap, verrouillage du défilement et commande Revoir l’introduction. La boucle de rendu est arrêtée à la fermeture et nettoyée au démontage. La préférence de mouvement réduit affiche un logo statique et raccourcit l’écran à une seconde. La clé de session passe en v4. Le logo bitmap d’origine reste conservé dans les assets.
 
 ## Le projet du mois — Locomo
 

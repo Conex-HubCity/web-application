@@ -1,0 +1,273 @@
+/* Motion from the supplied study; all presentation controls and extra copy removed. */
+.cnx-splash.cnx-motion-splash {
+  padding: 0;
+  overflow: hidden;
+  background: #10271f;
+}
+.cnx-splash.cnx-motion-splash[open] {
+  display: block;
+}
+.hubcity-motion {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 57% 79% at 49% 47%,
+      #4b765854 0%,
+      #2a513b52 38%,
+      #102b2138 72%,
+      #0b1f1899 100%
+    ),
+    linear-gradient(118deg, #112e25, #193b2c 44%, #0d241d);
+}
+.hubcity-motion-ambient {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 40% 35%, #6eac8426, transparent 65%);
+  pointer-events: none;
+}
+.hubcity-motion-rings {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hubcity-motion-rings i {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: clamp(370px, 62vw, 930px);
+  aspect-ratio: 1;
+  border: 1px solid #9dc09716;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.hubcity-motion-rings i:nth-child(2) {
+  width: clamp(490px, 78vw, 1140px);
+  border-style: dashed;
+  opacity: 0.6;
+}
+.hubcity-motion-rings i:nth-child(3) {
+  width: clamp(620px, 93vw, 1400px);
+  opacity: 0.4;
+}
+.cnx-motion-splash[open] .hubcity-motion-rings i:nth-child(2) {
+  animation: hubcity-motion-orbit 84s linear infinite;
+}
+.cnx-motion-splash[open] .hubcity-motion-rings i:nth-child(3) {
+  animation: hubcity-motion-orbit 110s linear infinite reverse;
+}
+.hubcity-motion-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.hubcity-motion-perspective {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  perspective: 1000px;
+  perspective-origin: 50% 48%;
+  pointer-events: none;
+}
+.hubcity-motion-logo {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.5vw, 22px);
+  top: 50%;
+  left: 50%;
+  width: max-content;
+  margin: 0;
+  transform-style: preserve-3d;
+}
+.hubcity-motion-word-group {
+  position: relative;
+  transform-style: preserve-3d;
+  font-size: clamp(68px, 12.8vw, 175px);
+}
+.hubcity-motion-word {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  transform-style: preserve-3d;
+  font-family: "Arial Rounded MT Bold", "Arial Black", Arial, Helvetica, sans-serif;
+  font-size: inherit;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.hubcity-motion-letter {
+  display: inline-block;
+  position: relative;
+  transform-style: preserve-3d;
+  opacity: 0;
+}
+.hubcity-motion-measure {
+  display: inline-block;
+  visibility: hidden;
+  line-height: 1;
+}
+.hubcity-motion-face,
+.hubcity-motion-depth {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  line-height: 1;
+  white-space: pre;
+  backface-visibility: visible;
+}
+.hubcity-motion-face {
+  transform: translateZ(3.2px);
+  -webkit-text-stroke: 1.55px #ead45e;
+  text-shadow:
+    0 0 1px #f9e58a,
+    1px 1px 0 #fff9a447;
+}
+.hubcity-motion-hub .hubcity-motion-face {
+  color: #aeb1b0;
+}
+.hubcity-motion-city .hubcity-motion-face {
+  color: #080a08;
+}
+.hubcity-motion-depth {
+  color: #6c5a25;
+  -webkit-text-stroke: 1px #a99540;
+  opacity: 0.8;
+}
+.hubcity-motion-by {
+  position: relative;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: clamp(26px, 2.9vw, 41px);
+  font-weight: 400;
+  line-height: normal;
+  color: #f5b968;
+  text-shadow: 0 0 12px #fab05b33;
+  white-space: nowrap;
+  transform-style: preserve-3d;
+  opacity: 0;
+}
+.hubcity-motion-labs {
+  position: absolute;
+  left: 53.2%;
+  bottom: -12%;
+  color: #a70b12;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.194em;
+  font-weight: 900;
+  line-height: normal;
+  letter-spacing: 0.13em;
+  white-space: nowrap;
+  -webkit-text-stroke: 1px #ead65c;
+  text-shadow:
+    1px 1px 0 #e7d05e,
+    0 0 9px #dd893633;
+  opacity: 0;
+}
+.hubcity-motion-rule {
+  position: absolute;
+  left: 50%;
+  bottom: -49%;
+  width: 88px;
+  height: 2px;
+  background: linear-gradient(90deg, #f4ba7b, #ffe4b2);
+  box-shadow: 0 0 15px #fcc17b80;
+  transform: translateX(-50%) scaleX(0);
+  opacity: 0;
+}
+.hubcity-motion-flare {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 22vw;
+  height: 67vh;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #ffca5b05 32%,
+    #ffe9aa5c 50%,
+    #ffc2500a 66%,
+    transparent 100%
+  );
+  filter: blur(7px);
+}
+.hubcity-motion-spark {
+  position: absolute;
+  top: 49%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  opacity: 0;
+  border-radius: 50%;
+  background: #fff9df;
+  box-shadow:
+    0 0 8px 4px #ffe577b3,
+    0 0 36px 16px #ffac323d;
+  pointer-events: none;
+}
+.hubcity-motion-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 66% 80% at 50% 47%,
+    transparent 31%,
+    #02100b2e 67%,
+    #02100b8c 100%
+  );
+}
+.hubcity-motion-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.13;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 150 150' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.67' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.19'/%3E%3C/svg%3E");
+  mix-blend-mode: screen;
+}
+@keyframes hubcity-motion-orbit {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+@media (max-width: 700px) {
+  .hubcity-motion-word-group {
+    font-size: clamp(49px, 12.9vw, 92px);
+    letter-spacing: -0.063em;
+  }
+  .hubcity-motion-by {
+    font-size: clamp(17px, 3vw, 24px);
+  }
+  .hubcity-motion-labs {
+    -webkit-text-stroke-width: 0.5px;
+  }
+  .hubcity-motion-rule {
+    width: 48px;
+    height: 1px;
+  }
+  .hubcity-motion-face {
+    -webkit-text-stroke-width: 1px;
+  }
+  .hubcity-motion-depth {
+    -webkit-text-stroke-width: 0.7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cnx-motion-splash[open] .hubcity-motion-rings i {
+    animation: none;
+  }
+  .hubcity-motion-letter,
+  .hubcity-motion-by,
+  .hubcity-motion-labs {
+    opacity: 1;
+  }
+}
