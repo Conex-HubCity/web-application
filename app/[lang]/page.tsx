@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getFounderRegistrationEnabled } from "@/lib/registration";
+import { getFounderRegistrationEnabled, getMentorRegistrationEnabled } from "@/lib/registration";
 import type { Metadata } from "next";
 import { getLocale, getTranslator } from "@/lib/i18n/server";
 import Image from "next/image";
@@ -32,6 +32,7 @@ export default function Home() {
 async function HomeContent() {
   const t = await getTranslator();
   const founderRegistrationClosed = !(await getFounderRegistrationEnabled());
+  const mentorRegistrationClosed = !(await getMentorRegistrationEnabled());
   return (
     <div className="welcome-page">
       <SplashScreen />
@@ -82,7 +83,10 @@ async function HomeContent() {
             </div>
           </div>
         </section>
-        <HomeSections founderRegistrationClosed={founderRegistrationClosed} />
+        <HomeSections
+          founderRegistrationClosed={founderRegistrationClosed}
+          mentorRegistrationClosed={mentorRegistrationClosed}
+        />
       </main>
       <PublicFooter />
       <SectionNavigation />

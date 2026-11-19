@@ -4,7 +4,8 @@ import { createEmailVerificationService } from "@/lib/auth/email-verification";
 import { actionPath, getActionLocale } from "@/lib/i18n/action-locale";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, forbidden } from "next/navigation";
+import { isFounderRegistrationEnabled, isMentorRegistrationEnabled } from "@/lib/release";
 import { AuthError, createAuthService } from "@/lib/auth/service";
 import { saveSession, SESSION_COOKIE } from "@/lib/auth/session";
 
@@ -15,6 +16,15 @@ export async function authenticate(
   _state: AuthState,
   form: FormData,
 ): Promise<AuthState> {
+  // Keep this interrupt outside the catch so Next.js returns an HTTP 403.
+  if (mode === "register") {
+    const role = form.get("role");
+    if (
+      (role === "MENTOR" && !isMentorRegistrationEnabled()) ||
+      (role === "FOUNDER" && !isFounderRegistrationEnabled())
+    )
+      forbidden();
+  }
   let needsVerification = false;
   try {
     const service = createAuthService();

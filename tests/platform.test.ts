@@ -41,6 +41,14 @@ import {
 import { mentorDestination } from "../lib/onboarding/mentor-policy";
 import { saveMentorProfile } from "../lib/domain/mentor-profile";
 import { getMentorDashboard } from "../lib/domain/mentor-dashboard";
+import { createMentorPreregistrationService } from "../lib/mentor-preregistration";
+import {
+  validateMentorPreregistration,
+  PreregistrationError,
+  DOMAINS,
+  MENTOR_PREREGISTRATION_CONSENT_VERSION,
+} from "../lib/mentor-preregistration-policy";
+import { PRIVACY_POLICY_VERSION } from "../lib/privacy-policy";
 import {
   DomainError,
   PROJECT_REPLACEMENT_DELAY_MS,
@@ -48,11 +56,71 @@ import {
 } from "../lib/domain/policies";
 
 const testPhotoRoot = path.join(tmpdir(), `cnx-auth-photos-${randomUUID()}`);
+
+function preregistrationInput() {
+  return {
+    firstName: "  Test  ",
+    lastName: "Mentor",
+    email: `prereg-${randomUUID()}@example.test`,
+    country: "Togo",
+    city: "Lomé",
+    position: "Architecte",
+    organization: "Indépendant",
+    whatsapp: "+228 90000000",
+    professionalUrl: "https://example.test/profile",
+    professionalBackground: "Parcours professionnel de test.",
+    domains: [DOMAINS[0], "Autre"],
+    otherDomain: "Architecture",
+    experience: "6 à 10 ans",
+    sectors: "Construction",
+    mentoringExperience: "Accompagnement de jeunes entrepreneurs.",
+    motivation: "Transmettre.",
+    monthlyAvailability: "2 à 4 heures",
+    languages: ["Français", "Autre"],
+    otherLanguages: "Éwé",
+    comments: "Disponible à distance.",
+    adult: true,
+    consent: true,
+    locale: "en",
+  };
+}
+
+test("mentor preregistration validates consent, bounded fields, options and safe links", () => {
+  const input = preregistrationInput();
+  assert.equal(validateMentorPreregistration(input).firstName, "Test");
+  for (const change of [
+    { adult: false },
+    { consent: "true" },
+    { email: "invalid" },
+    { firstName: " " },
+    { professionalBackground: "a".repeat(1501) },
+    { domains: [] },
+    { domains: DOMAINS.slice(0, 4) },
+    { domains: [DOMAINS[0], DOMAINS[0]] },
+    { domains: ["Unexpected"] },
+    { languages: [] },
+    { otherLanguages: "" },
+    { otherDomain: "" },
+    { experience: "99" },
+    { monthlyAvailability: "99" },
+    { professionalUrl: "javascript:alert(1)" },
+    { professionalUrl: "https://user:secret@example.test" },
+    { comments: "a\0b" },
+  ])
+    assert.throws(
+      () => validateMentorPreregistration({ ...input, ...change }),
+      PreregistrationError,
+    );
+});
 function createAuthService(
   database: PrismaClient,
   options: Parameters<typeof authService>[1] = {},
 ) {
-  return authService(database, { ...options, photoDirectory: testPhotoRoot });
+  return authService(database, {
+    mentorRegistration: true,
+    ...options,
+    photoDirectory: testPhotoRoot,
+  });
 }
 function registrationPhoto() {
   return new File(
@@ -780,7 +848,7 @@ test("initial migration runs on an isolated PostgreSQL engine without applicatio
     const tables = await embedded.query<{ count: number }>(
       "SELECT count(*)::int AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
     );
-    assert.equal(tables.rows[0].count, 22);
+    assert.equal(tables.rows[0].count, 23);
     await assert.rejects(
       embedded.query(
         "INSERT INTO users(id,password_hash,first_name,updated_at) VALUES ($1,'test','No contact',now())",
@@ -1327,6 +1395,28 @@ databaseTest(
     assert.equal((await closed.getSession(logged.token))?.email, email);
   },
 );
+
+databaseTest("closed mentor signup preserves existing mentor login and sessions", async () => {
+  const open = createAuthService(db, { mentorRegistration: true });
+  const closed = createAuthService(db, { mentorRegistration: false });
+  const input = {
+    email: "closed-mentor-" + randomUUID() + "@example.test",
+    password: "existing mentor password",
+    passwordConfirmation: "existing mentor password",
+    firstName: "Existing",
+    lastName: "Mentor",
+    role: "MENTOR",
+    privacyAcknowledged: true,
+    charterAccepted: true,
+    profilePhoto: registrationPhoto(),
+  };
+  await assert.rejects(closed.register(input), /inscriptions Mentor/);
+  assert.equal(await db.user.count({ where: { email: input.email } }), 0);
+  const registered = await open.register(input);
+  assert.ok(await closed.getSession(registered.token));
+  const logged = await closed.login({ email: input.email, password: input.password });
+  assert.equal((await closed.getSession(logged.token))?.email, input.email);
+});
 
 databaseTest(
   "mentor registration, sign-in and document submission retain their verification gates",
@@ -2649,5 +2739,105 @@ databaseTest(
     assert.equal(current.profile.city, "Lomé");
     assert.equal(current.profilePhotoUrl, null);
     assert.deepEqual((await readdir(testPhotoRoot)).sort(), before.sort());
+  },
+);
+
+databaseTest(
+  "mentor preregistration saves full profile and versioned consent without an account",
+  async () => {
+    const input = preregistrationInput();
+    const key = randomUUID();
+    const usersBefore = await db.user.count();
+    const start = Date.now();
+    const prereg = createMentorPreregistrationService(db);
+    await prereg.register(
+      {
+        ...input,
+        paid: true,
+        paymentStatus: "PAID",
+        paidAt: new Date().toISOString(),
+        role: "ADMIN",
+        consentVersion: "forged",
+      },
+      key,
+    );
+    const saved = await db.mentorPreregistration.findUniqueOrThrow({
+      where: { submissionKey: key },
+    });
+    assert.deepEqual(
+      Object.fromEntries(
+        Object.keys(validateMentorPreregistration(input)).map((field) => [
+          field,
+          saved[field as keyof typeof saved],
+        ]),
+      ),
+      validateMentorPreregistration(input),
+    );
+    assert.equal(saved.consentVersion, MENTOR_PREREGISTRATION_CONSENT_VERSION);
+    assert.equal(saved.privacyPolicyVersion, PRIVACY_POLICY_VERSION);
+    assert.equal(saved.paymentStatus, "UNPAID");
+    assert.equal(saved.paidAt, null);
+    assert.ok(saved.consentedAt.getTime() >= start);
+    assert.ok(saved.adultConfirmedAt.getTime() >= start);
+    assert.equal(await db.user.count(), usersBefore);
+    await prereg.register({ ...input, firstName: "Must not replace" }, key);
+    assert.equal(await db.mentorPreregistration.count({ where: { submissionKey: key } }), 1);
+    assert.equal(
+      (await db.mentorPreregistration.findUniqueOrThrow({ where: { submissionKey: key } }))
+        .firstName,
+      "Test",
+    );
+    await prereg.register({ ...input, firstName: "Separate unverified submission" }, randomUUID());
+    assert.equal(await db.mentorPreregistration.count({ where: { email: input.email } }), 2);
+    assert.equal(
+      await db.mentorPreregistration.count({
+        where: { email: input.email, paymentStatus: "UNPAID" },
+      }),
+      2,
+    );
+    // Paid status must have a confirmation date; only a trusted payment flow may write both.
+    await assert.rejects(
+      db.mentorPreregistration.update({
+        where: { submissionKey: key },
+        data: { paymentStatus: "PAID" },
+      }),
+    );
+    const paidAt = new Date();
+    await db.mentorPreregistration.update({
+      where: { submissionKey: key },
+      data: { paymentStatus: "PAID", paidAt },
+    });
+    await prereg.register({ ...input, paymentStatus: "UNPAID" }, key);
+    const paid = await db.mentorPreregistration.findUniqueOrThrow({
+      where: { submissionKey: key },
+    });
+    assert.equal(paid.paymentStatus, "PAID");
+    assert.equal(paid.paidAt?.getTime(), paidAt.getTime());
+    assert.equal(
+      await db.mentorPreregistration.count({
+        where: { email: input.email, paymentStatus: "PAID" },
+      }),
+      1,
+    );
+  },
+);
+
+databaseTest(
+  "mentor preregistration rejects invalid data without writes and limits repeated new submissions",
+  async () => {
+    const input = preregistrationInput();
+    const prereg = createMentorPreregistrationService(db);
+    await assert.rejects(
+      prereg.register({ ...input, consent: false }, randomUUID()),
+      PreregistrationError,
+    );
+    await assert.rejects(prereg.register(input, "invalid-key"), PreregistrationError);
+    assert.equal(await db.mentorPreregistration.count({ where: { email: input.email } }), 0);
+    for (let i = 0; i < 5; i++) await prereg.register(input, randomUUID());
+    await assert.rejects(
+      prereg.register(input, randomUUID()),
+      (error: unknown) => error instanceof PreregistrationError && error.status === 429,
+    );
+    assert.equal(await db.mentorPreregistration.count({ where: { email: input.email } }), 5);
   },
 );

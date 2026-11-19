@@ -2,7 +2,7 @@ import { storeProfilePhoto, removeProfilePhoto } from "@/lib/profile-photos";
 import { PRIVACY_POLICY_VERSION } from "@/lib/privacy-policy";
 import "server-only";
 import { MENTOR_CHARTER_VERSION } from "@/lib/mentor-charter";
-import { isFounderRegistrationEnabled } from "@/lib/release";
+import { isFounderRegistrationEnabled, isMentorRegistrationEnabled } from "@/lib/release";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { getDb } from "@/lib/db";
@@ -21,6 +21,11 @@ const publicUser = {
 } as const;
 
 export class AuthError extends Error {}
+
+export class RegistrationClosedError extends AuthError {
+  readonly status = 403;
+  readonly code = "REGISTRATION_CLOSED";
+}
 
 function digest(value: string) {
   return createHash("sha256").update(value).digest("hex");
@@ -71,9 +76,14 @@ export function sessionData() {
 
 export function createAuthService(
   db: PrismaClient = getDb(),
-  options: { founderRegistration?: boolean; photoDirectory?: string } = {},
+  options: {
+    founderRegistration?: boolean;
+    mentorRegistration?: boolean;
+    photoDirectory?: string;
+  } = {},
 ) {
   const founderRegistration = options.founderRegistration ?? isFounderRegistrationEnabled();
+  const mentorRegistration = options.mentorRegistration ?? isMentorRegistrationEnabled();
   // Atomic, persistent per-email window, shared across server processes.
   // A production edge must also limit requests per trusted client IP.
   async function throttle(email: string, operation: "login" | "register") {
@@ -104,7 +114,9 @@ export function createAuthService(
       profilePhoto?: unknown;
     }) {
       if (input.role === "FOUNDER" && !founderRegistration)
-        throw new AuthError("Les porteurs de projet rejoignent CNX sur invitation.");
+        throw new RegistrationClosedError("Les porteurs de projet rejoignent CNX sur invitation.");
+      if (input.role === "MENTOR" && !mentorRegistration)
+        throw new RegistrationClosedError("Les inscriptions Mentor sont actuellement fermées.");
       const { email, password } = credentials(input, true);
       if (typeof input.passwordConfirmation !== "string" || password !== input.passwordConfirmation)
         throw new AuthError("Les deux mots de passe doivent être identiques.");

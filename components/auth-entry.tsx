@@ -15,12 +15,14 @@ export function AuthEntry({
   mode,
   initialRole = "porteur",
   founderRegistrationOpen = false,
+  mentorRegistrationOpen = false,
 }: {
   mode: "register" | "login";
   initialRole?: Role;
   founderRegistrationOpen?: boolean;
+  mentorRegistrationOpen?: boolean;
 }) {
-  const role = !founderRegistrationOpen ? "mentor" : initialRole;
+  const role = initialRole;
   const t = useTranslations();
   const [photo, setPhoto] = useState<File | null>(null);
   const [state, action, pending] = useActionState(
@@ -198,12 +200,16 @@ export function AuthEntry({
               href={
                 register
                   ? "/connexion"
-                  : !founderRegistrationOpen
+                  : !founderRegistrationOpen && mentorRegistrationOpen
                     ? "/inscription/mentor"
                     : "/#choix"
               }
             >
-              {register ? t("Se connecter") : t("Créer mon compte")}
+              {register
+                ? t("Se connecter")
+                : founderRegistrationOpen || mentorRegistrationOpen
+                  ? t("Créer mon compte")
+                  : t("Bientôt disponible")}
             </Link>
           </p>
         </div>

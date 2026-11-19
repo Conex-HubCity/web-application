@@ -22,7 +22,12 @@ async function stop(child) {
   await Promise.race([exited, delay(3000)]);
   if (child.exitCode === null) child.kill("SIGKILL");
 }
-for (const enabled of [false, true]) {
+for (const [enabled, mentorEnabled] of [
+  [false, false],
+  [false, true],
+  [true, false],
+  [true, true],
+]) {
   const port = await availablePort();
   const child = spawn(
     process.execPath,
@@ -33,6 +38,7 @@ for (const enabled of [false, true]) {
         ...process.env,
         NODE_ENV: "production",
         FOUNDER_REGISTRATION_ENABLED: String(enabled),
+        MENTOR_REGISTRATION_ENABLED: String(mentorEnabled),
       },
       stdio: "ignore",
       windowsHide: true,
@@ -84,27 +90,57 @@ for (const enabled of [false, true]) {
         enabled,
         `${locale}: founder form follows runtime flag`,
       );
-      if (!enabled)
+      if (!enabled && mentorEnabled)
         assert(
           candidate.includes(`url=/${locale}/inscription/mentor`) ||
             candidate.includes(`NEXT_REDIRECT;replace;/${locale}/inscription/mentor`),
           "Closed signup redirects to mentor registration",
         );
       const mentor = await html(`/${locale}/inscription/mentor`);
-      assert(mentor.includes('value="MENTOR"'), `${locale}: mentor route fixes the mentor role`);
+      assert.equal(
+        mentor.includes('value="MENTOR"'),
+        mentorEnabled,
+        `${locale}: mentor form follows its own flag`,
+      );
+      assert.equal(
+        new RegExp(`<a[^>]+href="/${locale}/inscription/mentor"`).test(home),
+        mentorEnabled,
+        `${locale}: mentor homepage link follows its own flag`,
+      );
+      for (const [role, open] of [
+        ["mentor", mentorEnabled],
+        ["porteur", enabled],
+      ]) {
+        if (open) continue;
+        const response = await fetch(origin + `/${locale}/inscription/${role}`, {
+          method: "POST",
+          body: new URLSearchParams({ role: role === "mentor" ? "MENTOR" : "FOUNDER" }),
+          signal: AbortSignal.timeout(10000),
+        });
+        assert.equal(
+          response.status,
+          403,
+          `${locale}: closed ${role} registration returns HTTP 403`,
+        );
+        assert.equal((await response.json()).code, "REGISTRATION_CLOSED");
+        assert.equal(
+          response.headers.getSetCookie().some((cookie) => cookie.startsWith("conex_session=")),
+          false,
+        );
+      }
       assert.equal(ownerLink.test(mentor), false, `${locale}: registration role cannot be toggled`);
       const login = await html(`/${locale}/connexion`);
       assert.equal(
         new RegExp(`href="/${locale}/?#choix"`).test(login),
-        enabled,
-        `${locale}: login signup destination follows runtime flag`,
+        enabled || !mentorEnabled,
+        `${locale}: login signup destination follows runtime flags`,
       );
     }
     console.log(
-      `Runtime founder registration ${enabled}: FR/EN notice, links and fixed registration roles verified.`,
+      `Runtime registration founder=${enabled}, mentor=${mentorEnabled}: FR/EN forms, links and HTTP 403 verified.`,
     );
   } finally {
     await stop(child);
   }
 }
-console.log("Both runtime values verified against the same production build.");
+console.log("All four runtime flag combinations verified against the same production build.");

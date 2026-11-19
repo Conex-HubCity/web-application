@@ -7,6 +7,49 @@ datasource db {
   provider = "postgresql"
 }
 
+enum PreregistrationPaymentStatus {
+  UNPAID
+  PAID
+}
+
+model MentorPreregistration {
+  id                     String                       @id @default(uuid()) @db.Uuid
+  submissionKey          String                       @unique @map("submission_key") @db.Uuid
+  firstName              String                       @map("first_name") @db.VarChar(60)
+  lastName               String                       @map("last_name") @db.VarChar(100)
+  email                  String                       @db.VarChar(254)
+  whatsapp               String                       @db.VarChar(30)
+  country                String                       @db.VarChar(100)
+  city                   String                       @db.VarChar(100)
+  position               String                       @db.VarChar(150)
+  organization           String                       @db.VarChar(150)
+  professionalUrl        String                       @map("professional_url") @db.VarChar(500)
+  professionalBackground String                       @map("professional_background") @db.VarChar(1500)
+  domains                String[]
+  otherDomain            String                       @map("other_domain") @db.VarChar(150)
+  experience             String                       @db.VarChar(50)
+  sectors                String                       @db.VarChar(250)
+  mentoringExperience    String                       @map("mentoring_experience") @db.VarChar(1000)
+  motivation             String                       @db.VarChar(1200)
+  monthlyAvailability    String                       @map("monthly_availability") @db.VarChar(50)
+  languages              String[]
+  otherLanguages         String                       @map("other_languages") @db.VarChar(150)
+  comments               String                       @db.VarChar(1000)
+  locale                 String                       @db.VarChar(2)
+  adultConfirmedAt       DateTime                     @map("adult_confirmed_at") @db.Timestamptz(3)
+  consentedAt            DateTime                     @map("consented_at") @db.Timestamptz(3)
+  consentVersion         String                       @map("consent_version") @db.VarChar(30)
+  privacyPolicyVersion   String                       @map("privacy_policy_version") @db.VarChar(30)
+  paymentStatus          PreregistrationPaymentStatus @default(UNPAID) @map("payment_status")
+  paidAt                 DateTime?                    @map("paid_at") @db.Timestamptz(3)
+  createdAt              DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([email])
+  @@index([createdAt])
+  @@index([paymentStatus, createdAt])
+  @@map("mentor_preregistrations")
+}
+
 enum EmailDeliveryStatus {
   PENDING
   SENT

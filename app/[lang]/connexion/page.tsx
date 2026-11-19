@@ -1,4 +1,4 @@
-import { getFounderRegistrationEnabled } from "@/lib/registration";
+import { getFounderRegistrationEnabled, getMentorRegistrationEnabled } from "@/lib/registration";
 import { getTranslator } from "@/lib/i18n/server";
 import { getLocale } from "@/lib/i18n/server";
 import { localizePath } from "@/lib/i18n/config";
@@ -12,5 +12,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export default async function Login() {
   if (await getCurrentUser()) redirect(localizePath("/compte", await getLocale()));
-  return <AuthEntry mode="login" founderRegistrationOpen={await getFounderRegistrationEnabled()} />;
+  return (
+    <AuthEntry
+      mode="login"
+      founderRegistrationOpen={await getFounderRegistrationEnabled()}
+      mentorRegistrationOpen={await getMentorRegistrationEnabled()}
+    />
+  );
 }

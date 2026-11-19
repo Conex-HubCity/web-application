@@ -8,9 +8,10 @@ export function PathwayAction({ role, closed = false }: { role: string; closed?:
   const t = useTranslations();
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
-  const label = role === "mentor" ? t("Devenir mentor") : t("Devenir Mentee");
+  const mentor = role === "mentor";
+  const label = mentor ? t("Devenir mentor") : t("Devenir Mentee");
 
-  if (!closed || role === "mentor") {
+  if (!closed) {
     return (
       <Link href={`/inscription/${role}`} className="cnx-pathway-action">
         {label}
@@ -45,17 +46,43 @@ export function PathwayAction({ role, closed = false }: { role: string; closed?:
             event.currentTarget.close();
         }}
       >
-        <h3 id={`${id}-title`}>{t("Bientôt disponible")}</h3>
+        {mentor && (
+          <span className="cnx-preregistration-badge">{t("Préinscriptions ouvertes")}</span>
+        )}
+        <h3 id={`${id}-title`}>{t(mentor ? "Devenir mentor CNX" : "Bientôt disponible")}</h3>
         <p id={`${id}-description`}>
           {t(
-            "Bientôt vous pourrez créer votre compte, renseigner votre profil Mentee et inscrire votre projet.",
+            role === "mentor"
+              ? "La plateforme est en préparation. Les préinscriptions Mentor sont ouvertes."
+              : "Bientôt vous pourrez créer votre compte, renseigner votre profil Mentee et inscrire votre projet.",
           )}
         </p>
-        <form method="dialog">
-          <button className="cnx-pathway-action" type="submit">
-            {t("Fermer")}
-          </button>
-        </form>
+        {mentor && (
+          <p className="cnx-preregistration-note">
+            {t(
+              "Présentez votre profil pour être contacté par l’équipe CNX. Cette démarche ne crée pas de compte et ne valide pas automatiquement votre candidature.",
+            )}
+          </p>
+        )}
+        <div className="cnx-pathway-notice-actions">
+          {mentor && (
+            <Link
+              href="/preinscription/mentor"
+              className="cnx-pathway-action"
+              onClick={() => dialog.current?.close()}
+            >
+              {t("Remplir le formulaire")}
+            </Link>
+          )}
+          <form method="dialog">
+            <button
+              className={mentor ? "cnx-pathway-notice-close" : "cnx-pathway-action"}
+              type="submit"
+            >
+              {t("Fermer")}
+            </button>
+          </form>
+        </div>
       </dialog>
     </>
   );

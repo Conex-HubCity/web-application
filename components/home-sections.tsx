@@ -38,8 +38,10 @@ const questions = [
 
 export async function HomeSections({
   founderRegistrationClosed = false,
+  mentorRegistrationClosed = true,
 }: {
   founderRegistrationClosed?: boolean;
+  mentorRegistrationClosed?: boolean;
 }) {
   const t = await getTranslator();
   const pathways = [
@@ -113,7 +115,14 @@ export async function HomeSections({
                     {pathway.subtitle && <p className="cnx-pathway-subtitle">{pathway.subtitle}</p>}
                   </div>
                   <div className="cnx-pathway-actions">
-                    <PathwayAction role={pathway.role} closed={founderRegistrationClosed} />
+                    <PathwayAction
+                      role={pathway.role}
+                      closed={
+                        pathway.role === "mentor"
+                          ? mentorRegistrationClosed
+                          : founderRegistrationClosed
+                      }
+                    />
                     {pathway.role === "mentor" && (
                       <span className="cnx-pathway-contribution">
                         <span>{t("En tant que mentor vous soutenez CNX")}</span>

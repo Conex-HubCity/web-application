@@ -77,7 +77,9 @@ Français/anglais : routes `/fr` et `/en`, sélecteur persistant et traduction d
 
 ## Préversion mentor
 
-Le mode de préversion mentor est supprimé. Après paiement confirmé et validation du dossier, le mentor accède directement à son tableau de bord. L’inscription publique des porteurs reste contrôlée uniquement par `FOUNDER_REGISTRATION_ENABLED`. Les invitations, la connexion et la récupération de mot de passe des comptes existants restent disponibles. Voir [le parcours actuel](docs/mentor-preview.md).
+Les préinscriptions Mentor enregistrent le profil à l’étape 1, puis demandent une contribution obligatoire de 30 USD à l’étape 2. Le statut de paiement est conservé en base ; le branchement du paiement reste prévu ultérieurement. Voir [le formulaire et ses protections](docs/mentor-preregistration.md).
+
+Le mode de préversion mentor est supprimé. Après paiement confirmé et validation du dossier, le mentor accède directement à son tableau de bord. Les inscriptions publiques sont fermées par défaut et contrôlées indépendamment par `FOUNDER_REGISTRATION_ENABLED` (Mentee) et `MENTOR_REGISTRATION_ENABLED` (Mentor). Les invitations, la connexion et la récupération de mot de passe des comptes existants restent disponibles. Voir [le parcours actuel](docs/mentor-preview.md).
 
 ## Administration minimale
 

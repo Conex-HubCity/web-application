@@ -3,3 +3,8 @@ import "server-only";
 export function isFounderRegistrationEnabled(value = process.env.FOUNDER_REGISTRATION_ENABLED) {
   return value === "true";
 }
+
+/** Public mentor signup is closed unless explicitly enabled at runtime. */
+export function isMentorRegistrationEnabled(value = process.env.MENTOR_REGISTRATION_ENABLED) {
+  return value === "true";
+}

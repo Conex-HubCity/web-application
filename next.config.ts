@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   logging: { serverFunctions: false },
   experimental: {
     agentFeedback: true,
+    authInterrupts: true,
     serverActions: { bodySizeLimit: "6mb" },
   },
   cacheComponents: true,
