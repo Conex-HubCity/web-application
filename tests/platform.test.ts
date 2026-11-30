@@ -42,6 +42,7 @@ import { mentorDestination } from "../lib/onboarding/mentor-policy";
 import { saveMentorProfile } from "../lib/domain/mentor-profile";
 import { getMentorDashboard } from "../lib/domain/mentor-dashboard";
 import { createMentorPreregistrationService } from "../lib/mentor-preregistration";
+import { createMentorPreregistrationPaymentService } from "../lib/mentor-preregistration-payment";
 import {
   validateMentorPreregistration,
   PreregistrationError,
@@ -848,7 +849,7 @@ test("initial migration runs on an isolated PostgreSQL engine without applicatio
     const tables = await embedded.query<{ count: number }>(
       "SELECT count(*)::int AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
     );
-    assert.equal(tables.rows[0].count, 23);
+    assert.equal(tables.rows[0].count, 24);
     await assert.rejects(
       embedded.query(
         "INSERT INTO users(id,password_hash,first_name,updated_at) VALUES ($1,'test','No contact',now())",
@@ -1880,7 +1881,10 @@ databaseTest(
     assert.equal(request.ui_mode, "hosted_page");
     assert.equal(request.line_items?.[0].price_data?.unit_amount, 3000);
     assert.equal(request.line_items?.[0].price_data?.currency, "usd");
-    assert.ok(request.success_url?.startsWith("http://localhost:3000/fr/contribution/retour"));
+    assert.match(
+      request.success_url ?? "",
+      /^http:\/\/localhost:3000\/(fr|en)\/contribution\/retour/,
+    );
     assert.equal((await f.payments.status(mentor.id)).paid, false);
     await withMentorUploads(async (onboarding) =>
       assert.rejects(onboarding.submit(mentor.id, mentorSubmission()), /contribution/),
@@ -2821,6 +2825,102 @@ databaseTest(
     );
   },
 );
+
+databaseTest(
+  "mentor preregistration checkout fixes USD 30 and only Stripe confirmation marks it paid",
+  async () => {
+    const preregistration = await createMentorPreregistrationService(db).register(
+      preregistrationInput(),
+      randomUUID(),
+    );
+    const fixture = stripeFixture();
+    const payments = createMentorPreregistrationPaymentService(db, {
+      gateway: fixture.gateway,
+      env: stripeTestEnv,
+    });
+    const url = await payments.checkout(preregistration.id, "fr");
+    assert.ok(url?.startsWith("https://checkout.stripe.com/"));
+    assert.equal(fixture.sessions.size, 1);
+    assert.equal(fixture.params[0].line_items?.[0].price_data?.unit_amount, 3000);
+    assert.equal(fixture.params[0].line_items?.[0].price_data?.currency, "usd");
+    assert.ok(
+      fixture.params[0].success_url?.startsWith(
+        "http://localhost:3000/fr/preinscription/mentor/retour",
+      ),
+    );
+    let saved = await db.mentorPreregistration.findUniqueOrThrow({
+      where: { id: preregistration.id },
+    });
+    assert.equal(saved.paymentStatus, "UNPAID");
+    const session = [...fixture.sessions.values()][0];
+    settle(session);
+    const event = checkoutEvent(session);
+    await Promise.all([payments.handleEvent(event), payments.handleEvent(event)]);
+    saved = await db.mentorPreregistration.findUniqueOrThrow({
+      where: { id: preregistration.id },
+    });
+    assert.equal(saved.paymentStatus, "PAID");
+    assert.ok(saved.paidAt);
+    assert.equal(saved.stripePaymentIntentId, session.payment_intent);
+    assert.equal(await db.preregistrationStripeEvent.count({ where: { id: event.id } }), 1);
+    assert.equal(await payments.checkout(preregistration.id, "fr"), null);
+  },
+);
+
+databaseTest("a full Stripe refund revokes a paid mentor preregistration", async () => {
+  const preregistration = await createMentorPreregistrationService(db).register(
+    preregistrationInput(),
+    randomUUID(),
+  );
+  const fixture = stripeFixture();
+  const payments = createMentorPreregistrationPaymentService(db, {
+    gateway: fixture.gateway,
+    env: stripeTestEnv,
+  });
+  await payments.checkout(preregistration.id, "en");
+  const session = [...fixture.sessions.values()][0];
+  settle(session);
+  await payments.handleEvent(checkoutEvent(session));
+  const intentId = session.payment_intent as string;
+  fixture.intents.set(intentId, {
+    id: intentId,
+    metadata: session.metadata,
+    amount: 3000,
+    currency: "usd",
+    livemode: false,
+    status: "succeeded",
+  } as Stripe.PaymentIntent);
+  const refund = {
+    id: "evt_" + randomUUID(),
+    type: "charge.refunded",
+    livemode: false,
+    data: {
+      object: {
+        payment_intent: intentId,
+        amount: 3000,
+        amount_refunded: 3000,
+        currency: "usd",
+        livemode: false,
+      },
+    },
+  } as unknown as Stripe.Event;
+  await payments.handleEvent(refund);
+  const saved = await db.mentorPreregistration.findUniqueOrThrow({
+    where: { id: preregistration.id },
+  });
+  assert.equal(saved.paymentStatus, "UNPAID");
+  assert.equal(saved.paidAt, null);
+  assert.ok(saved.refundedAt);
+  await payments.handleEvent(checkoutEvent(session));
+  assert.equal(
+    (
+      await db.mentorPreregistration.findUniqueOrThrow({
+        where: { id: preregistration.id },
+      })
+    ).paymentStatus,
+    "UNPAID",
+  );
+});
 
 databaseTest(
   "mentor preregistration rejects invalid data without writes and limits repeated new submissions",

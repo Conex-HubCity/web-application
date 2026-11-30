@@ -14,10 +14,10 @@ Déploiement : npm run db:deploy puis npm run db:generate.
 
 ## Étape 2
 
-Le profil est sauvegardé à l’étape 1 ; l’étape 2 demande un paiement obligatoire de 30 USD pour finaliser la préinscription. Aucun bouton ne permet de finaliser sans payer. Le retour à l’accueil quitte le parcours en conservant un profil non payé. Le paiement est désactivé dans l’attente de son branchement ; aucune transaction Stripe n’est créée.
+Le profil est sauvegardé à l’étape 1 ; l’étape 2 redirige vers Stripe Checkout pour un paiement obligatoire de 30 USD. Le navigateur ne peut pas déclarer le paiement : le retour serveur et le webhook vérifient la session Stripe, le montant, la devise, le mode et les métadonnées avant de finaliser la préinscription.
 
-`paymentStatus` vaut `UNPAID` à l’enregistrement, y compris pour les profils déjà présents lors de la migration. `paidAt` reste nul. Le futur traitement de confirmation du prestataire devra passer le statut à `PAID` et écrire la date de confirmation ensemble. Une contrainte SQL impose cette cohérence. Aucun champ envoyé par le navigateur ne permet de déclarer un paiement ; un nouvel essai d’envoi ne modifie pas un statut existant. L’index `(paymentStatus, createdAt)` permet de filtrer et trier les profils payés/non payés. L’enregistrement ne constitue ni une finalisation avec paiement ni une validation de candidature.
+`paymentStatus` vaut `UNPAID` à l’enregistrement et passe à `PAID` avec `paidAt` uniquement après confirmation Stripe. Un remboursement total remet la préinscription à `UNPAID` et renseigne `refundedAt`. Une contrainte SQL impose la cohérence des dates. Aucun champ envoyé par le navigateur ne permet de déclarer un paiement. L’index `(paymentStatus, createdAt)` permet de filtrer et trier les profils payés/non payés.
 
-L’écran de paiement est transitoire dans la page ; le profil et son statut persistent après fermeture ou actualisation. La reprise de paiement devra être branchée avec le prestataire lors de la prochaine étape.
+Le Checkout est hébergé par Stripe. CNX ne reçoit aucune donnée de carte et conserve uniquement les références de session et d’intention nécessaires à la vérification et à l’idempotence.
 
 Les inscriptions de comptes Mentor et Mentee restent fermées avec HTTP 403 selon les réglages existants. La FAQ reste confiée au collaborateur.

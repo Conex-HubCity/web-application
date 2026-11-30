@@ -1,5 +1,6 @@
 import { stripeClient, stripeConfig } from "@/lib/payments/config";
 import { createContributionService } from "@/lib/payments/service";
+import { createMentorPreregistrationPaymentService } from "@/lib/mentor-preregistration-payment";
 import type Stripe from "stripe";
 export async function POST(request: Request) {
   let client: Stripe;
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
   }
   try {
     await createContributionService().handleEvent(event);
+    await createMentorPreregistrationPaymentService().handleEvent(event);
   } catch {
     console.error("Stripe contribution event could not be processed");
     return new Response("Processing unavailable", { status: 500 });

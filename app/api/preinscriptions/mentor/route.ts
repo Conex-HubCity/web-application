@@ -1,7 +1,9 @@
 import { getDb } from "@/lib/db";
 import { hasAllowedRequestOrigin } from "@/lib/request-origin";
 import { createMentorPreregistrationService } from "@/lib/mentor-preregistration";
+import { createMentorPreregistrationPaymentService } from "@/lib/mentor-preregistration-payment";
 import { PreregistrationError } from "@/lib/mentor-preregistration-policy";
+import { PaymentError } from "@/lib/payments/config";
 
 const MAX_BYTES = 32 * 1024;
 
@@ -36,14 +38,20 @@ export async function POST(request: Request) {
     reader.releaseLock();
   }
   try {
-    await createMentorPreregistrationService(getDb()).register(
+    const db = getDb();
+    const preregistration = await createMentorPreregistrationService(db).register(
       input,
       request.headers.get("Idempotency-Key") ?? "",
     );
-    return respond({ saved: true }, 201);
+    const checkoutUrl = await createMentorPreregistrationPaymentService(db).checkout(
+      preregistration.id,
+      preregistration.locale === "en" ? "en" : "fr",
+    );
+    return respond({ saved: true, checkoutUrl }, 201);
   } catch (error) {
     if (error instanceof PreregistrationError)
       return respond({ error: error.message }, error.status);
+    if (error instanceof PaymentError) return respond({ error: error.message }, 503);
     return respond({ error: "L’enregistrement a échoué. Réessayez dans un instant." }, 503);
   }
 }

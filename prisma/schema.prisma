@@ -42,12 +42,29 @@ model MentorPreregistration {
   privacyPolicyVersion   String                       @map("privacy_policy_version") @db.VarChar(30)
   paymentStatus          PreregistrationPaymentStatus @default(UNPAID) @map("payment_status")
   paidAt                 DateTime?                    @map("paid_at") @db.Timestamptz(3)
+  refundedAt             DateTime?                    @map("refunded_at") @db.Timestamptz(3)
+  livemode               Boolean                      @default(false)
+  stripeSessionId        String?                      @unique @map("stripe_session_id") @db.VarChar(255)
+  stripePaymentIntentId  String?                      @unique @map("stripe_payment_intent_id") @db.VarChar(255)
   createdAt              DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  stripeEvents PreregistrationStripeEvent[]
 
   @@index([email])
   @@index([createdAt])
   @@index([paymentStatus, createdAt])
   @@map("mentor_preregistrations")
+}
+
+model PreregistrationStripeEvent {
+  id                String                @id @db.VarChar(255)
+  type              String                @db.VarChar(100)
+  preregistrationId String                @map("preregistration_id") @db.Uuid
+  processedAt       DateTime              @default(now()) @map("processed_at") @db.Timestamptz(3)
+  preregistration   MentorPreregistration @relation(fields: [preregistrationId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@index([preregistrationId])
+  @@map("preregistration_stripe_events")
 }
 
 enum EmailDeliveryStatus {

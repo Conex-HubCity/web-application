@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { Link, useLocale, useTranslations } from "@/components/i18n";
 import { DOMAINS, EXPERIENCE, AVAILABILITY, LANGUAGES } from "@/lib/mentor-preregistration-policy";
 
@@ -28,6 +29,7 @@ function Field({
 
 export function MentorPreregistrationForm() {
   const t = useTranslations();
+  const router = useRouter();
   const id = useId();
   const [domains, setDomains] = useState<string[]>([]);
   const [languages, setLanguages] = useState<string[]>([]);
@@ -35,9 +37,7 @@ export function MentorPreregistrationForm() {
   const submissionKey = useRef<string | null>(null);
   const sending = useRef(false);
   const statusRef = useRef<HTMLParagraphElement>(null);
-  const confirmationRef = useRef<HTMLElement>(null);
   const [pending, setPending] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -70,11 +70,13 @@ export function MentorPreregistrationForm() {
       const result = await response.json();
       if (!response.ok || result.saved !== true)
         throw new Error(result.error || "L’enregistrement a échoué. Réessayez dans un instant.");
-      setSaved(true);
-      requestAnimationFrame(() => {
-        confirmationRef.current?.focus();
-        confirmationRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-      });
+      if (typeof result.checkoutUrl !== "string") router.push(`/${locale}`);
+      else {
+        const checkout = new URL(result.checkoutUrl);
+        if (checkout.protocol !== "https:" || checkout.hostname !== "checkout.stripe.com")
+          throw new Error("Le paiement n’a pas pu démarrer. Réessayez dans un instant.");
+        window.location.assign(checkout.href);
+      }
     } catch (failure) {
       setError(
         failure instanceof Error &&
@@ -85,6 +87,8 @@ export function MentorPreregistrationForm() {
             "Adresse e-mail invalide.",
             "Indiquez un lien http ou https valide.",
             "Trop de tentatives. Réessayez dans 15 minutes.",
+            "Le paiement sera disponible prochainement.",
+            "Contactez l’équipe CNX pour reprendre ce paiement.",
           ].includes(failure.message)
           ? failure.message
           : "L’enregistrement a échoué. Réessayez dans un instant.",
@@ -96,32 +100,6 @@ export function MentorPreregistrationForm() {
     }
   }
 
-  if (saved)
-    return (
-      <section
-        className="cnx-preregistration-confirmation"
-        ref={confirmationRef}
-        tabIndex={-1}
-        aria-labelledby={id + "-saved"}
-      >
-        <p className="cnx-preregistration-hint">{t("Étape 2 sur 2")}</p>
-        <h2 id={id + "-saved"}>{t("Finaliser votre préinscription")}</h2>
-        <p>{t("Votre profil est enregistré. Paiement en attente.")}</p>
-        <p>{t("La préinscription ne vaut pas validation de candidature.")}</p>
-        <div className="cnx-preregistration-contribution">
-          <h3>
-            {t("Contribution CNX")} <span>30 USD</span>
-          </h3>
-          <p>{t("Paiement obligatoire pour finaliser votre préinscription.")}</p>
-          <button type="button" disabled>
-            {t("Paiement bientôt disponible")}
-          </button>
-        </div>
-        <Link className="cnx-preregistration-finish" href="/">
-          {t("Retour à l’accueil")}
-        </Link>
-      </section>
-    );
   return (
     <form
       className="cnx-preregistration-form"
@@ -314,7 +292,7 @@ export function MentorPreregistrationForm() {
       )}
       <div className="cnx-preregistration-submit">
         <button type="submit" disabled={pending}>
-          {t(pending ? "Enregistrement…" : "Continuer vers le paiement")}
+          {t(pending ? "Redirection vers Stripe…" : "Continuer vers le paiement")}
         </button>
         <p>{t("La préinscription ne vaut pas validation de candidature.")}</p>
       </div>

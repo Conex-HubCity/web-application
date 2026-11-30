@@ -1170,5 +1170,9 @@
   "Contribution CNX": "CNX contribution",
   "Paiement obligatoire pour finaliser votre préinscription.": "Payment is required to complete your preregistration.",
   "30 USD — paiement obligatoire à l’étape 2.": "USD 30 — payment required at step 2.",
-  "Continuer vers le paiement": "Continue to payment"
+  "Continuer vers le paiement": "Continue to payment",
+  "Préinscription finalisée": "Preregistration completed",
+  "Votre paiement est confirmé. L’équipe CNX étudiera votre préinscription.": "Your payment has been confirmed. The CNX team will review your preregistration.",
+  "Votre paiement n’est pas encore confirmé. Réessayez dans un instant.": "Your payment has not yet been confirmed. Please try again shortly.",
+  "Contactez l’équipe CNX pour reprendre ce paiement.": "Contact the CNX team to resume this payment."
 }

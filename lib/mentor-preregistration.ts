@@ -20,13 +20,11 @@ export function createMentorPreregistrationService(db: PrismaClient) {
         throw new PreregistrationError("Vérifiez les champs du formulaire.");
       }
       // A retry never overwrites an existing profile or reveals its contents.
-      if (
-        await db.mentorPreregistration.findUnique({
-          where: { submissionKey },
-          select: { id: true },
-        })
-      )
-        return;
+      const existing = await db.mentorPreregistration.findUnique({
+        where: { submissionKey },
+        select: { id: true, email: true, locale: true, paymentStatus: true },
+      });
+      if (existing) return existing;
       const key = createHash("sha256").update(`mentor-preregistration:${data.email}`).digest("hex");
       const [throttle] = await db.$queryRaw<{ attempts: number }[]>`
         INSERT INTO auth_throttles (key, attempts, window_start)
@@ -40,7 +38,7 @@ export function createMentorPreregistrationService(db: PrismaClient) {
       `;
       if (throttle.attempts > 5)
         throw new PreregistrationError("Trop de tentatives. Réessayez dans 15 minutes.", 429);
-      await db.mentorPreregistration.upsert({
+      return db.mentorPreregistration.upsert({
         where: { submissionKey },
         update: {},
         create: {
@@ -52,6 +50,7 @@ export function createMentorPreregistrationService(db: PrismaClient) {
           consentVersion: MENTOR_PREREGISTRATION_CONSENT_VERSION,
           privacyPolicyVersion: PRIVACY_POLICY_VERSION,
         },
+        select: { id: true, email: true, locale: true, paymentStatus: true },
       });
     },
   };
